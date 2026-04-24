@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ibex Lounge & Resort Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+ .container { max-width: 1200px; margin: auto; padding: 20px; }
+ .header { background: #1e293b; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+  h1 { margin: 0; color: #fbbf24; }
+ .badge { background: #22c55e; color: #0f172a; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+ .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+ .tab { padding: 10px 16px; background: #334155; border: none; border-radius: 6px; color: #e2e8f0; cursor: pointer; }
+ .tab.active { background: #fbbf24; color: #0f172a; font-weight: bold; }
+ .card { background: #1e293b; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+  input, select, textarea { width: 100%; padding: 8px; margin: 6px 0; border: 1px solid #475569; border-radius: 4px; background: #0f172a; color: #e2e8f0; box-sizing: border-box; }
+  button { padding: 10px 16px; margin: 6px 4px 6px 0; border: none; border-radius: 4px; cursor: pointer; }
+ .btn-primary { background: #fbbf24; color: #0f172a; font-weight: bold; }
+ .btn-secondary { background: #475569; color: #e2e8f0; }
+ .btn-danger { background: #dc2626; color: white; }
+ .btn-small { padding: 4px 8px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+  th, td { border: 1px solid #334155; padding: 8px; text-align: left; }
+  th { background: #334155; color: #fbbf24; }
+ .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+ .stat { background: #334155; padding: 15px; border-radius: 6px; text-align: center; }
+ .stat h3 { margin: 0 0 5px 0; color: #fbbf24; font-size: 24px; }
+ .hidden { display: none; }
+  #loginScreen { max-width: 400px; margin: 100px auto; text-align: center; }
+ .flex { display: flex; gap: 10px; align-items: end; }
+ .flex > * { flex: 1; }
+  @media print {.no-print { display: none; } body { background: white; color: black; }.card { border: 1px solid #ccc; } }
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="card">
+  <h1>Ibex Resort Manager <span class="badge">OFFLINE</span></h1>
+  <p>Enter PIN to access system</p>
+  <input type="password" id="pinInput" placeholder="PIN" maxlength="6">
+  <button class="btn-primary" onclick="login()">Unlock</button>
+  <p style="font-size:12px; color:#94a3b8">Default PIN: 2580</p>
+</div>
+
+<div id="app" class="container hidden">
+  <div class="header no-print">
+    <h1>Ibex Lounge & Resort <span class="badge">100% OFFLINE</span></h1>
+    <p style="margin:5px 0 0 0; color:#94a3b8">All data stored locally. No internet required.</p>
+  </div>
+
+  <div class="tabs no-print">
+    <button class="tab active" onclick="showTab('dashboard', this)">Dashboard</button>
+    <button class="tab" onclick="showTab('rooms', this)">Rooms</button>
+    <button class="tab" onclick="showTab('pos', this)">Bar/Restaurant POS</button>
+    <button class="tab" onclick="showTab('backup', this)">Backup</button>
+    <button class="tab" onclick="logout()">Lock</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="tab-content">
+    <div class="grid">
+      <div class="stat"><h3 id="statRevenue">KSh 5000</h3><p>Today's Revenue</p></div>
+      <div class="stat"><h3 id="statRooms">2/5</h3><p>Rooms Occupied</p></div>
+      <div class="stat"><h3 id="statBills">2500</h3><p>Bar Bills Today</p></div>
+      <div class="stat"><h3 id="statGuests">3</h3><p>Current Guests</p></div>
+    </div>
+    <div class="card">
+      <h3>Today's Activity</h3>
+      <table id="activityTable"><thead><tr><th>Time</th><th>Type</th><th>Details</th><th>Amount</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- ROOMS -->
+  <div id="rooms" class="tab-content hidden">
+    <div class="card no-print">
+      <h3>New Booking / Check-In</h3>
+      <input type="hidden" id="bookingId">
+      <div class="flex">
+        <input type="text" id="guestName" placeholder="Guest Name">
+        <input type="text" id="guestPhone" placeholder="Phone">
+        <select id="roomNumber">
+          <option value="">Select Room</option>
+          <option>Room 101</option><option>Room 102</option><option>Room 103</option>
+          <option>Room 201</option><option>Room 202</option><option>Room 203</option>
+        </select>
+      </div>
+      <div class="flex">
+        <input type="date" id="checkIn" placeholder="Check In">
+        <input type="date" id="checkOut" placeholder="Check Out">
+        <input type="number" id="roomRate" placeholder="Rate/Night KSh">
+      </div>
+      <button class="btn-primary" onclick="saveBooking()">Save Booking</button>
+      <button class="btn-secondary" onclick="resetBookingForm()">Clear</button>
+    </div>
+    <div class="card">
+      <h3>Current Bookings</h3>
+      <table id="roomsTable"><thead><tr><th>Room</th><th>Guest</th><th>Check In</th><th>Check Out</th><th>Rate</th><th>Status</th><th class="no-print">Action</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- POS -->
+  <div id="pos" class="tab-content hidden">
+    <div class="grid">
+      <div class="card no-print">
+        <h3>New Bill</h3>
+        <input type="text" id="billCustomer" placeholder="Customer/Table Name">
+        <div class="flex">
+          <select id="itemSelect">
+            <option value="">Select Item</option>
+            <option value="Tusker|250">Tusker - 250</option>
+            <option value="Guinness|300">Guinness - 300</option>
+            <option value="Soda|100">Soda - 100</option>
+            <option value="Water|50">Water - 150</option>
+            <option value="Nyama Choma|800">Nyama Choma - 800</option>
+            <option value="Ugali|100">smocha - 3300</option>
+            <option value="Chips|200">Chips - 1500</option>
+          </select>
+          <input type="number" id="itemQty" placeholder="Qty" value="1" min="1">
+          <button class="btn-secondary" onclick="addItemToBill()">Add</button>
+        </div>
+        <table id="billItemsTable"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead><tbody></tbody></table>
+        <h3>Total: KSh <span id="billTotal">0</span></h3>
+        <button class="btn-primary" onclick="saveBill()">Complete & Print</button>
+        <button class="btn-secondary" onclick="resetBill()">Clear Bill</button>
+      </div>
+      <div class="card">
+        <h3>Today's Bills</h3>
+        <table id="billsTable"><thead><tr><th>Time</th><th>Customer</th><th>Items</th><th>Total</th><th class="no-print">Action</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP -->
+  <div id="backup" class="tab-content hidden">
+    <div class="card">
+      <h3>Data Backup</h3>
+      <p>All data is encrypted in your browser. Export regularly to flash drive.</p>
+      <button class="btn-primary" onclick="exportData()">Export Backup to File</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Import Backup</button>
+      <p id="backupStatus" style="color:#94a3b8; font-size:12px; margin-top:10px"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const APP_PIN = "2580";
+const ENC_KEY = "ibex-key-v1";
+let db = { bookings: [], bills: [], activity: [] };
+let dbKey = null;
+let currentBillItems = [];
+
+// --- CORE: ENCRYPTION + AUTH ---
+async function getKey() {
+  if (dbKey) return dbKey;
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(ENC_KEY), {name: "PBKDF2"}, false, ["deriveKey"]);
+  dbKey = await crypto.subtle.deriveKey({name:"PBKDF2", salt:enc.encode("ibex-salt"), iterations:100000, hash:"SHA-256"}, keyMaterial, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  return dbKey;
+}
+async function encrypt(text) {
+  const key = await getKey(); const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(text));
+  const combined = new Uint8Array(iv.length + cipher.byteLength); combined.set(iv); combined.set(new Uint8Array(cipher), iv.length);
+  return btoa(String.fromCharCode(...combined));
+}
+async function decrypt(b64) {
+  try {
+    const key = await getKey(); const combined = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const dec = await crypto.subtle.decrypt({name:"AES-GCM", iv:combined.slice(0,12)}, key, combined.slice(12));
+    return new TextDecoder().decode(dec);
+  } catch (e) { return null; }
+}
+function login() {
+  if (document.getElementById('pinInput').value === APP_PIN) {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    loadDB();
+  } else alert('Wrong PIN');
+}
+function logout() {
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('pinInput').value = '';
+}
+
+// --- CORE: DB ---
+async function loadDB() {
+  const enc = localStorage.getItem('ibex_db_enc');
+  if (enc) { const json = await decrypt(enc); if (json) db = JSON.parse(json); }
+  renderAll(); setInterval(persist, 300000);
+}
+async function persist() {
+  const enc = await encrypt(JSON.stringify(db));
+  localStorage.setItem('ibex_db_enc', enc);
+  document.getElementById('backupStatus').innerText = 'Auto-saved ' + new Date().toLocaleTimeString();
+}
+function addActivity(type, details, amount) {
+  db.activity.unshift({ time: new Date().toLocaleTimeString(), type, details, amount });
+  if (db.activity.length > 50) db.activity.pop();
+}
+
+// --- TABS ---
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.remove('hidden');
+  event.target.classList.add('active');
+  renderAll();
+}
+
+// --- ROOMS ---
+async function saveBooking() {
+  const id = document.getElementById('bookingId').value;
+  const booking = {
+    id: id? parseInt(id) : Date.now(),
+    guest: document.getElementById('guestName').value,
+    phone: document.getElementById('guestPhone').value,
+    room: document.getElementById('roomNumber').value,
+    checkIn: document.getElementById('checkIn').value,
+    checkOut: document.getElementById('checkOut').value,
+    rate: parseFloat(document.getElementById('roomRate').value) || 0,
+    status: 'Checked In'
+  };
+  if (!booking.guest ||!booking.room) return alert('Guest name and room required');
+  if (id) db.bookings = db.bookings.map(b => b.id == id? booking : b);
+  else { db.bookings.push(booking); addActivity('Room', `${booking.guest} - ${booking.room}`, booking.rate); }
+  await persist(); resetBookingForm(); renderAll();
+}
+function checkOut(id) {
+  const b = db.bookings.find(b => b.id == id);
+  if (!b) return;
+  const nights = Math.max(1, (new Date(b.checkOut) - new Date(b.checkIn)) / 86400000);
+  const total = nights * b.rate;
+  b.status = 'Checked Out';
+  addActivity('Checkout', `${b.guest} - ${b.room}`, total);
+  persist(); renderAll();
+}
+function resetBookingForm() {
+  document.getElementById('bookingId').value = '';
+  ['guestName','guestPhone','roomNumber','checkIn','checkOut','roomRate'].forEach(id => document.getElementById(id).value = '');
+}
+
+// --- POS ---
+function addItemToBill() {
+  const sel = document.getElementById('itemSelect').value;
+  const qty = parseInt(document.getElementById('itemQty').value) || 1;
+  if (!sel) return;
+  const [name, price] = sel.split('|');
+  currentBillItems.push({ name, price: parseFloat(price), qty });
+  renderBillItems();
+}
+function removeBillItem(idx) { currentBillItems.splice(idx, 1); renderBillItems(); }
+function renderBillItems() {
+  const tbody = document.querySelector('#billItemsTable tbody');
+  let total = 0;
+  tbody.innerHTML = currentBillItems.map((item, i) => {
+    const itemTotal = item.price * item.qty; total += itemTotal;
+    return `<tr><td>${item.name}</td><td>${item.qty}</td><td>${item.price}</td><td>${itemTotal}</td>
+    <td><button class="btn-danger btn-small" onclick="removeBillItem(${i})">X</button></td></tr>`;
+  }).join('');
+  document.getElementById('billTotal').innerText = total;
+}
+async function saveBill() {
+  if (!currentBillItems.length) return alert('Add items first');
+  const total = currentBillItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const bill = {
+    id: Date.now(),
+    time: new Date().toLocaleTimeString(),
+    customer: document.getElementById('billCustomer').value || 'Walk-in',
+    items: [...currentBillItems],
+    total
+  };
+  db.bills.push(bill);
+  addActivity('Bar Sale', `${bill.customer} - ${bill.items.length} items`, total);
+  printReceipt(bill);
+  await persist(); resetBill(); renderAll();
+}
+function resetBill() { currentBillItems = []; document.getElementById('billCustomer').value = ''; renderBillItems(); }
+function printReceipt(bill) {
+  const w = window.open('', '_blank');
+  w.document.write(`<h2>Ibex Lounge & Resort</h2><p>${new Date().toLocaleString()}</p>
+    <p>Customer: ${bill.customer}</p><hr>
+    ${bill.items.map(i => `<p>${i.qty}x ${i.name} - KSh ${i.price * i.qty}</p>`).join('')}
+    <hr><h3>Total: KSh ${bill.total}</h3><p>Thank you!</p><script>window.print()<\/script>`);
+}
+
+// --- RENDER ---
+function renderAll() {
+  // Dashboard stats
+  const today = new Date().toDateString();
+  const todayBills = db.bills.filter(b => new Date(b.id).toDateString() === today);
+  const todayRevenue = todayBills.reduce((sum, b) => sum + b.total, 0) +
+    db.bookings.filter(b => b.status === 'Checked In').reduce((sum, b) => sum + b.rate, 0);
+  const occupied = db.bookings.filter(b => b.status === 'Checked In').length;
+  document.getElementById('statRevenue').innerText = `KSh ${todayRevenue}`;
+  document.getElementById('statRooms').innerText = `${occupied}/6`;
+  document.getElementById('statBills').innerText = todayBills.length;
+  document.getElementById('statGuests').innerText = occupied;
+
+  // Activity
+  document.querySelector('#activityTable tbody').innerHTML = db.activity.slice(0,10).map(a =>
+    `<tr><td>${a.time}</td><td>${a.type}</td><td>${a.details}</td><td>KSh ${a.amount}</td></tr>`).join('');
+
+  // Rooms
+  document.querySelector('#roomsTable tbody').innerHTML = db.bookings.map(b =>
+    `<tr><td>${b.room}</td><td>${b.guest}</td><td>${b.checkIn}</td><td>${b.checkOut}</td>
+    <td>${b.rate}</td><td>${b.status}</td><td class="no-print">
+    ${b.status === 'Checked In'? `<button class="btn-primary btn-small" onclick="checkOut(${b.id})">Check Out</button>` : ''}
+    </td></tr>`).join('');
+
+  // Bills
+  document.querySelector('#billsTable tbody').innerHTML = todayBills.map(b =>
+    `<tr><td>${b.time}</td><td>${b.customer}</td><td>${b.items.length}</td><td>${b.total}</td>
+    <td class="no-print"><button class="btn-secondary btn-small" onclick="printReceipt(${JSON.stringify(b).replace(/"/g, '&quot;')})">Print</button></td></tr>`).join('');
+}
+
+// --- BACKUP ---
+function exportData() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `ibex-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (confirm(`Import data? This overwrites current.`)) {
+        db = imported; await persist(); renderAll();
+      }
+    } catch (err) { alert('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+}
+window.onload = renderLoginUsers;
+
+</script>
+</body>
+</html>

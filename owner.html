@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ibex Lounge & Resort Manager v3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+ .container { max-width: 1400px; margin: auto; padding: 20px; }
+ .header { background: #1e293b; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+  h1 { margin: 0; color: #fbbf24; }
+ .badge { background: #22c55e; color: #0f172a; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+ .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+ .tab { padding: 10px 16px; background: #334155; border: none; border-radius: 6px; color: #e2e8f0; cursor: pointer; }
+ .tab.active { background: #fbbf24; color: #0f172a; font-weight: bold; }
+ .card { background: #1e293b; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+  input, select, textarea { width: 100%; padding: 8px; margin: 6px 0; border: 1px solid #475569; border-radius: 4px; background: #0f172a; color: #e2e8f0; box-sizing: border-box; }
+  button { padding: 10px 16px; margin: 6px 4px 6px 0; border: none; border-radius: 4px; cursor: pointer; }
+ .btn-primary { background: #fbbf24; color: #0f172a; font-weight: bold; }
+ .btn-secondary { background: #475569; color: #e2e8f0; }
+ .btn-danger { background: #dc2626; color: white; }
+ .btn-success { background: #22c55e; color: #0f172a; }
+ .btn-small { padding: 4px 8px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+  th, td { border: 1px solid #334155; padding: 8px; text-align: left; }
+  th { background: #334155; color: #fbbf24; }
+ .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+ .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+ .stat { background: #334155; padding: 15px; border-radius: 6px; text-align: center; }
+ .stat h3 { margin: 0 0 5px 0; color: #fbbf24; font-size: 24px; }
+ .hidden { display: none; }
+ .flex { display: flex; gap: 10px; align-items: end; }
+ .flex > * { flex: 1; }
+ .low-stock { color: #f87171; font-weight: bold; }
+ .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+ .cal-day { background: #334155; padding: 8px; min-height: 60px; border-radius: 4px; font-size: 12px; }
+ .cal-day.booked { background: #dc2626; color: white; }
+ .cal-day.today { border: 2px solid #fbbf24; }
+  @media print {.no-print { display: none; } body { background: white; color: black; }.card { border: 1px solid #ccc; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header no-print">
+    <div>
+      <h1>Ibex Lounge & Resort <span class="badge">OFFLINE v3</span></h1>
+      <p style="margin:5px 0 0 0; color:#94a3b8">All data stored locally. No internet required. No login.</p>
+    </div>
+  </div>
+<div class="tabs no-print">
+  <button class="tab active" onclick="showTab('dashboard', this)">Dashboard</button>
+  <button class="tab" onclick="showTab('rooms', this)">Rooms</button>
+  <button class="tab" onclick="showTab('calendar', this)">Calendar</button>
+  <button class="tab" onclick="showTab('pos', this)">Bar/Restaurant POS</button>
+  <button class="tab" onclick="showTab('menu', this)">Menu Editor</button>
+  <button class="tab" onclick="showTab('inventory', this)">Inventory</button>
+  <button class="tab" onclick="showTab('backup', this)">Backup</button>
+</div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="tab-content">
+    <div class="grid">
+      <div class="stat"><h3 id="statRevenue">KSh 0</h3><p>Today's Revenue</p></div>
+      <div class="stat"><h3 id="statRooms">0/0</h3><p>Rooms Occupied</p></div>
+      <div class="stat"><h3 id="statBills">0</h3><p>Bar Bills Today</p></div>
+      <div class="stat"><h3 id="statMpesa">KSh 0</h3><p>M-Pesa Today</p></div>
+    </div>
+    <div class="card">
+      <h3>Today's Activity</h3>
+      <table id="activityTable"><thead><tr><th>Time</th><th>Type</th><th>Details</th><th>Amount</th><th>Payment</th><th>Served By</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h3>Low Stock Alerts</h3>
+      <table id="lowStockTable"><thead><tr><th>Item</th><th>Current Stock</th><th>Reorder Level</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- ROOMS -->
+  <div id="rooms" class="tab-content hidden">
+    <div class="card no-print">
+      <h3>New Booking / Check-In</h3>
+      <input type="hidden" id="bookingId">
+      <div class="flex">
+        <input type="text" id="guestName" placeholder="Guest Name">
+        <input type="text" id="guestPhone" placeholder="Phone">
+        <select id="roomNumber"></select>
+      </div>
+      <div class="flex">
+        <input type="date" id="checkIn">
+        <input type="date" id="checkOut">
+        <input type="number" id="roomRate" placeholder="Rate/Night KSh">
+      </div>
+      <div class="flex">
+        <input type="text" id="roomServedBy" placeholder="Receptionist Name">
+        <button class="btn-primary" onclick="saveBooking()">Save Booking</button>
+        <button class="btn-secondary" onclick="resetBookingForm()">Clear</button>
+      </div>
+    <div class="card">
+      <h3>Current Bookings</h3>
+      <table id="roomsTable"><thead><tr><th>Room</th><th>Guest</th><th>Check In</th><th>Check Out</th><th>Rate</th><th>Status</th><th>Served By</th><th class="no-print">Action</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div id="calendar" class="tab-content hidden">
+    <div class="card">
+      <div class="flex" style="align-items:center; margin-bottom:15px;">
+        <button class="btn-secondary" onclick="changeMonth(-1)">← Prev</button>
+        <h3 id="calMonth" style="margin:0; text-align:center; flex:2"></h3>
+        <button class="btn-secondary" onclick="changeMonth(1)">Next →</button>
+      </div>
+      <div class="calendar" id="calGrid"></div>
+    </div>
+  </div>
+
+  <!-- POS -->
+  <div id="pos" class="tab-content hidden">
+    <div class="grid-2">
+      <div class="card no-print">
+        <h3>New Bill</h3>
+        <div class="flex">
+          <input type="text" id="billCustomer" placeholder="Customer/Table Name">
+          <input type="text" id="billServedBy" placeholder="Cashier Name">
+        </div>
+        <div class="flex">
+          <select id="itemSelect"></select>
+          <input type="number" id="itemQty" placeholder="Qty" value="1" min="1">
+          <button class="btn-secondary" onclick="addItemToBill()">Add</button>
+        </div>
+        <table id="billItemsTable"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead><tbody></tbody></table>
+        <h3>Total: KSh <span id="billTotal">0</span></h3>
+        <div class="flex">
+          <select id="paymentMethod">
+            <option value="Cash">Cash</option>
+            <option value="Mpesa">M-Pesa</
